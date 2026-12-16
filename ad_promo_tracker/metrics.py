@@ -53,6 +53,8 @@ def _share(mask: pd.Series, base: pd.Series) -> float:
 def month_metrics(df: pd.DataFrame, prev_ids: set[str] | None = None) -> dict:
     """Metrics for one target-month. df has one row per creative (classified or not)."""
     m: dict = {"n_creatives": int(len(df))}
+    if prev_ids is not None and not df.empty:  # needs no labels
+        m["n_new"] = int((~df["creative_id"].astype(str).isin(prev_ids)).sum())
     if df.empty or "primary_class" not in df:
         m["n_labelled"] = 0
         return m
@@ -78,7 +80,6 @@ def month_metrics(df: pd.DataFrame, prev_ids: set[str] | None = None) -> dict:
     m["n_low_confidence"] = int((df.get("confidence") == "low").sum())
     if prev_ids is not None:
         new = ~df["creative_id"].astype(str).isin(prev_ids)
-        m["n_new"] = int(new.sum())
         m["discount_share_new_campaign"] = _share(disc, campaign & new)
     return m
 

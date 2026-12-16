@@ -107,7 +107,8 @@ TAXONOMY = """\
 primary_class - exactly one:
 - discount_led: the main hook is a price incentive: buy-1-get-1 / free second pair; a paid
   membership that unlocks free frames or extra discounts (Lenskart Gold, Gold Max, Hustlr Club,
-  or any similar club); % off or "-40%" badges; sale, was/now, flat currency off; free frame /
+  or any similar club); % off or "-40%" badges; sale, was/now, flat currency off, trade-in credit
+  (e.g. Owndays "下取り" 1,000 yen off - tag price_cut), seasonal fairs with a discount; free frame /
   lenses / gift with purchase; coupons, bank, card, wallet or cashback offers.
 - full_price_brand: sells the product, collection, brand, technology, celebrity or design with no
   price incentive. A plain price point ("frames from Rs 999", "starting @ Rs 600") is NOT a

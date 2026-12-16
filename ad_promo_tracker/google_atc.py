@@ -174,6 +174,8 @@ def capture(target: Target, month: str, data_dir: Path, *, max_creatives: int | 
         ctx = browser.new_context(viewport={"width": 1400, "height": 1000}, device_scale_factor=2,
                                   locale="en-US")
         page = ctx.new_page()
+        pages: list[int] = []  # HTTP status of each results page the site itself requested
+        page.on("response", lambda r: pages.append(r.status) if "SearchCreatives" in r.url else None)
         resp = page.goto(url, wait_until="domcontentloaded", timeout=60_000)
         if resp is not None and is_blocked(page.url, "", resp.status):
             raise AccessBlocked(f"HTTP {resp.status} at {url}")
@@ -201,7 +203,7 @@ def capture(target: Target, month: str, data_dir: Path, *, max_creatives: int | 
                     break
                 page.mouse.wheel(0, 30_000)
                 time.sleep(scroll_delay)
-                if is_blocked(page.url, page.inner_text("body")[:5000]):
+                if 429 in pages or is_blocked(page.url, page.inner_text("body")[:5000]):
                     raise AccessBlocked(f"Blocked while scrolling {url}")
                 if len(page.query_selector_all(CARD_SELECTOR)) <= done:
                     stalls += 1
@@ -222,6 +224,10 @@ def capture(target: Target, month: str, data_dir: Path, *, max_creatives: int | 
         "finished_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "reported_count": reported, "reported_raw": reported_raw, "captured": len(records),
         "truncated_by_max": bool(max_creatives and len(records) >= max_creatives),
+        # The site pages results 40 at a time; a final page shorter than 40 means its list ended.
+        # Its "~2K ads" header is a rough estimate and is often well above the list's real length.
+        "result_pages": len(pages), "result_page_errors": [s for s in pages if s != 200],
+        "list_ended": bool(len(records) % 40) or reported == 0,
     }
     (out_dir / "capture.json").write_text(json.dumps(meta, indent=2))
     log(f"  {target.name} {month}: captured {len(records)}")

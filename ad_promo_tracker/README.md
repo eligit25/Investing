@@ -156,8 +156,10 @@ only about a year of history, so a missed month can be backfilled for a while, b
   The oldest month of a backfill (~12 months back) can be incomplete.
 - **Video ads** are labelled from a thumbnail, the ad text around it and the YouTube title, so
   their confidence is lower. Reports count low-confidence labels.
-- **The site's own counts are rounded** ("~2K ads"); the report shows them next to what was
-  captured so gaps are visible.
+- **The site's "~" counts are estimates.** Exact counts (under ~100) always match the capture;
+  rounded ones ("~200", "~2K") are often well above the list the site actually returns (e.g. Owndays
+  Japan July 2026: "~200 ads", list ends at 112 however long you scroll). The capture takes the
+  whole list; `capture.json` records the result pages fetched and whether the list ended.
 - **Classification is a model's judgement.** It is cached per creative, so it is consistent month
   to month; spot-check the gallery in the notebook each month.
 - Changing the prompt (`PROMPT_VERSION` in `classify.py`) relabels everything at the next run;
