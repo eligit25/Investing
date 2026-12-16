@@ -129,6 +129,15 @@ def cmd_report(args) -> int:
     rdir.mkdir(parents=True, exist_ok=True)
     (rdir / f"{month}.md").write_text(md)
     print(md)
+    from .dashboard import write_dashboard
+    print(f"Dashboard: {write_dashboard(args.data_dir)}")
+    return 0
+
+
+def cmd_dashboard(args) -> int:
+    from .dashboard import write_dashboard
+    out = write_dashboard(args.data_dir)
+    print(f"Dashboard: {out}  (open it in a browser)")
     return 0
 
 
@@ -224,6 +233,8 @@ def main(argv: list[str] | None = None) -> int:
         p = sub.add_parser(name)
         common(p)
         p.set_defaults(fn=fn)
+    p = sub.add_parser("dashboard", help="write data/dashboard.html from everything captured so far")
+    p.set_defaults(fn=cmd_dashboard)
     p = sub.add_parser("report")
     p.add_argument("--month")
     p.set_defaults(fn=cmd_report)

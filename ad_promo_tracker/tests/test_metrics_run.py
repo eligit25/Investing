@@ -112,3 +112,43 @@ def test_history_without_labels_and_unfinished_capture(data_dir):
     assert hist.iloc[0]["n_creatives"] == 1 and np.isnan(hist.iloc[0]["discount_share_campaign"])
     assert R.main(["--data-dir", str(data_dir), "report"]) == 0
     assert "unlabelled" in (data_dir / "reports" / "2026-11.md").read_text()
+
+
+def test_partial_window_flag(data_dir):
+    write_month(data_dir, "2025-12", "lenskart_in_google", [{"creative_id": "CR1"}])
+    write_month(data_dir, "2026-01", "lenskart_in_google", [{"creative_id": "CR1"}, {"creative_id": "CR2"}])
+    for m in ("2025-12", "2026-01"):
+        f = data_dir / "months" / m / "lenskart_in_google" / "capture.json"
+        meta = json.loads(f.read_text()); meta["started_utc"] = "2026-12-16T08:00:00+00:00"; f.write_text(json.dumps(meta))
+    hist = M.build_history(data_dir)
+    dec, jan = hist.iloc[0], hist.iloc[1]
+    assert bool(dec["partial_window"]) and not bool(dec["complete"])
+    assert not bool(jan["partial_window"]) and np.isnan(jan["n_new"])  # previous month only partly visible
+
+
+def test_dashboard_payload_and_html(data_dir, stub_client, monkeypatch):
+    from ad_promo_tracker import dashboard as Dsh
+    write_month(data_dir, "2026-10", "lenskart_in_google", [{"creative_id": "CR1"}])
+    write_month(data_dir, "2026-11", "lenskart_in_google", [{"creative_id": "CR1"}, {"creative_id": "CR2"}])
+    write_month(data_dir, "2026-11", "owndays_jp_google", [{"creative_id": "CR9"}], brand="owndays")
+    labels = {"CR1": label("CR1", "full_price_brand", mechanics=[]),
+              "CR2": {**label("CR2"), "headline": "Free frame </script><b>x</b>"}, "CR9": label("CR9")}
+    client, _ = stub_client(lambda cid: labels[cid])
+    from ad_promo_tracker import classify as K
+    monkeypatch.setattr(K, "make_client", lambda: client)
+    R.main(["--data-dir", str(data_dir), "classify", "--from", "2026-10", "--to", "2026-11"])
+    (data_dir / "sssg.csv").write_text("brand,fy_quarter,sssg_pct\nlenskart,FY27 Q3,14.5\n")
+    p = Dsh.build_payload(data_dir)
+    assert p["months"] == ["2026-10", "2026-11"] and p["default_target"] == "lenskart_in_google"
+    assert [t["name"] for t in p["targets"]] == ["lenskart_in_google", "owndays_jp_google"]
+    assert p["targets"][0]["label"] == "Lenskart · India · Google"
+    nov = [r for r in p["rows"] if r["target"] == "lenskart_in_google" and r["month"] == "2026-11"][0]
+    assert nov["discount_share_campaign"] == 50.0 and nov["n_new"] == 1
+    assert all(v is None or v == v for r in p["rows"] for v in r.values())  # no NaN leaks into JSON
+    assert p["gallery"]["lenskart_in_google"][0]["creative_id"] == "CR2"
+    assert p["sssg"] == [{"brand": "lenskart", "fy_quarter": "FY27 Q3", "sssg_pct": 14.5}]
+    assert R.main(["--data-dir", str(data_dir), "dashboard"]) == 0
+    html = (data_dir / "dashboard.html").read_text()
+    assert "__PAYLOAD__" not in html and "</script><b>" not in html  # payload cannot break out of its tag
+    blob = html.split('id="payload">', 1)[1].split("</script>", 1)[0]
+    assert json.loads(blob)["months"] == ["2026-10", "2026-11"]

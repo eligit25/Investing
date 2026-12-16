@@ -25,6 +25,9 @@ NON_CAMPAIGN_TYPES = {"shopping_listing", "search_text", "local_store"}
 SPIKE_PP = 10.0          # flag when discount share is >= 10 pp above its trailing 3-month mean
 SPIKE_MIN_N = 30         # ...and the month has at least this many readable campaign creatives
 TRAILING = 3
+# Google shows a rolling ~12-month window (on 2026-12-16 the earliest ads were from 2025-12-11).
+# A month that starts before (capture date - HISTORY_WINDOW_DAYS) is only partly visible.
+HISTORY_WINDOW_DAYS = 365
 
 
 def load_month(data_dir: Path, month: str, target: str) -> pd.DataFrame:
@@ -109,11 +112,13 @@ def build_history(data_dir: Path) -> pd.DataFrame:
             m = month_metrics(df, prev_ids)
             cap = tdir / "capture.json"
             meta = json.loads(cap.read_text()) if cap.exists() else {}
-            m.update({"target": target, "month": month,
+            partial = _partial_window(month, meta)
+            m.update({"target": target, "month": month, "partial_window": partial,
                       "brand": (meta.get("target") or {}).get("brand") or target.split("_")[0],
                       "platform": (meta.get("target") or {}).get("platform") or target.rsplit("_", 1)[-1],
                       "reported_count": meta.get("reported_count"),
-                      "complete": not meta.get("truncated_by_max", False) and not meta.get("is_sample", False)})
+                      "complete": not meta.get("truncated_by_max", False) and not meta.get("is_sample", False)
+                      and not partial})
             rows.append(m)
     hist = pd.DataFrame(rows)
     if hist.empty:
@@ -122,9 +127,23 @@ def build_history(data_dir: Path) -> pd.DataFrame:
         if c not in hist:
             hist[c] = np.nan
     hist = hist.sort_values(["target", "month"]).reset_index(drop=True)
+    # "new this month" is meaningless right after a partly visible month: blank it
+    prev_partial = hist.groupby("target")["partial_window"].shift(1).fillna(False).astype(bool)
+    hist.loc[prev_partial, ["n_new", "discount_share_new_campaign"]] = np.nan
     hist["fy_quarter"] = hist["month"].map(india_fy_quarter)
     hist["cal_quarter"] = hist["month"].map(calendar_quarter)
     return add_signal(hist)
+
+
+def _partial_window(month: str, meta: dict) -> bool:
+    """True if Google's rolling history window had already cut into this month at capture time."""
+    import datetime as dt
+    started = meta.get("started_utc")
+    if not started or meta.get("source") == "meta_ad_library_screenshots":
+        return False
+    captured = dt.datetime.fromisoformat(started).date()
+    first_day = dt.date.fromisoformat(f"{month}-01")
+    return first_day < captured - dt.timedelta(days=HISTORY_WINDOW_DAYS)
 
 
 def _prev(month: str) -> str:

@@ -76,7 +76,45 @@ Every month after that (captures last month, labels it, writes the report):
 python -m ad_promo_tracker.run monthly
 ```
 
-Open `ad_promo_intensity.ipynb` (repo root) for the charts.
+Open `ad_promo_tracker/data/dashboard.html` in any browser for the dashboard (`report` and
+`monthly` rewrite it; `python -m ad_promo_tracker.run dashboard` rebuilds it alone), or
+`ad_promo_intensity.ipynb` (repo root) for the notebook version and the Excel export.
+
+### The dashboard
+
+One self-contained HTML file (no server, no internet needed; ad images load from `data/creatives/`,
+so keep it inside the `data` folder). It has:
+
+- **Headline tiles** for the selected market: discount-led share of campaign creatives and its gap
+  to the trailing 3-month mean, creatives live, new creatives this month, and the spike flag.
+- **Discount-led share over time** with the trailing mean as a dashed line; hover (or focus the
+  chart and use the arrow keys) for each month's numbers. Hollow dots are months with fewer than
+  30 readable creatives or a partial month.
+- **Every market side by side** on the same 0-100% scale.
+- **Creatives live per month**, split into carried-over and new.
+- **What the ads are selling** (label mix), **promotion mechanics** (BOGO, membership, % off...),
+  **Indian fiscal quarters** with your SSSG underneath when `data/sssg.csv` exists.
+- **A gallery** of the latest month's discount-led creatives to spot-check Claude's labels, and a
+  **monthly table**. Every chart has a *Table* button; light/dark follows your system or the toggle.
+
+Before `classify` runs, the share charts say "not labelled yet" and only the volume charts fill in.
+
+### How far back it goes
+
+Google's Ads Transparency Center only serves a rolling ~12 months: asking for anything older
+returns no ads, even though its date picker goes back to 2018 (checked December 2026: Lenskart
+India had ads from 11 Dec 2025 onwards and none before). Google's BigQuery copy of the data only
+covers ads shown in the EEA and Turkey, and web archives hold no copies of these pages, so older
+months of Indian or Asian ads cannot be recovered from anywhere free.
+
+The tracker gets round this by keeping every month it captures. Each monthly run adds one month,
+and the dashboard shows the whole saved history ("All months"), so after two years of runs it
+shows two years. Two consequences:
+
+- **Don't delete `ad_promo_tracker/data/`, and back it up** - it is git-ignored and is the only
+  copy of months Google has dropped.
+- **The oldest month of a backfill is partial**: Google's window cuts into it. It is flagged
+  *partial month*, drawn hollow, and the next month's new-vs-carried-over split is left blank.
 
 Outputs in `ad_promo_tracker/data/` (git-ignored):
 
@@ -87,6 +125,7 @@ Outputs in `ad_promo_tracker/data/` (git-ignored):
 | `creatives/google/<CR id>.png` | one screenshot per creative, reused across months |
 | `history/monthly_metrics.csv`, `quarterly_fy.csv` | all metrics, monthly and per Indian-FY quarter |
 | `reports/<YYYY-MM>.md` | the month's table, spike flags, example headlines |
+| `dashboard.html` | the dashboard (open in a browser) |
 
 ### Meta screenshots (optional, monthly)
 
@@ -130,7 +169,8 @@ Cron, 2nd of each month at 07:17 (runs last month):
 ```
 
 On Windows use Task Scheduler with the same command. Run it monthly without gaps: Google keeps
-only about a year of history, so a missed month can be backfilled for a while, but not forever.
+only about a year of history, so a missed month can be backfilled for a while, but not forever,
+and anything older than that exists only in your saved `data/` folder.
 
 ## How to read the numbers
 
