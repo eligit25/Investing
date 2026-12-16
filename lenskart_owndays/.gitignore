@@ -1,0 +1,5 @@
+# Scraped snapshots, HTTP cache and LLM cache stay local by default.
+# Remove this line if you want quarterly snapshots versioned in git.
+data/
+__pycache__/
+.pytest_cache/
