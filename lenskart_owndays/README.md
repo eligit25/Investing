@@ -140,7 +140,7 @@ brand-mix changes, added / removed / repriced Owndays listings on Lenskart and O
 | listings ≥50% below regular price | promo / clearance intensity |
 | Lenskart frame listings by brand | own-brand mix vs third-party and Owndays |
 
-## First snapshot — what the data shows (2026Q4, sitemap-level)
+## First snapshot — what the data shows (2026Q4; Lenskart from its sitemap, Owndays SG with product pages)
 
 * Lenskart India lists **4,688 products / 4,382 frames**; **248 Owndays-branded frame listings
   (174 models, 5.7% of frames)**. Own brands dominate (Vincent Chase 1,108, John Jacobs ~1,000,
@@ -150,8 +150,11 @@ brand-mix changes, added / removed / repriced Owndays listings on Lenskart and O
   models**. **None** come from Owndays' Japanese core catalog — Japan carries no EU-line codes at all.
 * **16 models** are on both Lenskart India and Owndays SG, but only **2 exact colourways** match —
   Lenskart picks different colours.
-* Lenskart's Owndays range skews to **rimless / half-rim titanium** (~43% rimless or half-rim vs ~6%
-  on Owndays SG).
+* Lenskart's Owndays range skews to **rimless / half-rim** frames: ~44% of its 248 Owndays listings
+  vs ~11% of Owndays SG's 544 frame listings (rim type read from titles and specs).
+* Owndays SG: **544 frame listings / 312 models**; median regular price ≈ **₹12,600** (S$ converted at
+  the quarter's FX rate). **103 listings are marked down 50% or more**, so comparisons use the regular
+  (pre-markdown) price, not the sale price.
 
 These are listing counts from public catalogs, not sales; a listing's presence says nothing about
 volume. INR price comparisons need a run from an Indian IP (see above).

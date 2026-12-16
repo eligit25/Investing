@@ -234,3 +234,11 @@ def test_material_source_tracks_title_bias():
     assert M.rule_normalise({"frame_material": "Resin"})["r_material_source"] == "spec"
     assert M.rule_normalise({"sitemap_title": "OWNDAYS OD Titanium E50134"})["r_material_source"] == "title"
     assert M.rule_normalise({"sitemap_title": "Black Full Rim Square"})["r_material_source"] is None
+
+
+def test_product_type_ignores_revenue_bucket_classification():
+    # live Owndays SG data: real PC eyeglasses carry classification "accessories_revenue"
+    assert M.product_type("OWNDAYS PC Grey  Boston Eyeglasses", "https://od/sg/en/owndays-pc-eupc201n-1s-c1-eyeglasses.html",
+                          "accessories_revenue") == "eyeglasses"
+    assert M.product_type("Mystery item", "https://od/x/zz.html", "eyeframe") == "eyeglasses"     # tiebreak
+    assert M.product_type("Mystery item", "https://od/x/zz.html", "accessories_revenue") == "other"

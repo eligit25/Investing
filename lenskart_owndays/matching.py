@@ -137,8 +137,8 @@ def owndays_line(base: str | None) -> str | None:
 # ─────────────────────────────────────────────────────────────────────────────
 # Product type & brand
 # ─────────────────────────────────────────────────────────────────────────────
-def product_type(title: str | None, url: str, classification: str | None = None) -> str:
-    s = f"{classification or ''} {title or ''} {slug_of(url)}".lower()
+def _type_from_text(s: str) -> str:
+    s = s.lower()
     if re.search(r"contact[\s-]?lens|\bcl\b|lens(?:es)?[\s-](?:per[\s-])?(?:box|pack)|solution|candy[\s-]?pack|dailies|"
                  r"colou?r[\s-]lenses|acuvue|freshlook|\blenses?[\s-]box", s):
         return "contact_lenses"
@@ -152,9 +152,22 @@ def product_type(title: str | None, url: str, classification: str | None = None)
         return "sports_goggles"
     if re.search(r"accessor|\bcase\d*\b|cloth|pouch|magnet|bag\d*|chain|cleaner|spray|strap", s):
         return "accessories"
-    if re.search(r"eyeglass|eyeframe|eyeglasses|\beye\b|frame|computer[\s-]glasses|reading", s):
+    if re.search(r"eyeglass|eyeframe|\beye\b|frame|computer[\s-]glasses|reading", s):
         return "eyeglasses"
     return "other"
+
+
+def product_type(title: str | None, url: str, classification: str | None = None) -> str:
+    """Classify from title + URL; the page's `classification` is only a tiebreak.
+
+    Owndays tags some real frames (e.g. the OWNDAYS PC line) with the
+    classification "accessories_revenue" - an accounting bucket, not a product
+    kind - so it must not override a title that says "Eyeglasses".
+    """
+    t = _type_from_text(f"{title or ''} {slug_of(url)}")
+    if t != "other" or not isinstance(classification, str) or classification.endswith("_revenue"):
+        return t
+    return _type_from_text(classification)
 
 
 FRAME_TYPES = {"eyeglasses", "sunglasses"}
